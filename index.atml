@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>체크리스트 앱</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #fef9ff 0%, #f0f8ff 100%);
+    color: #555;
+    overflow: hidden;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: white;
+    border-radius: 16px;
+    padding: 10px 18px;
+    box-shadow: 0 3px 16px rgba(180,160,220,0.15);
+    flex-shrink: 0;
+  }
+  .class-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .class-badge {
+    background: #e8d5f5;
+    color: #8b5cf6;
+    border-radius: 20px;
+    padding: 3px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 2px dashed transparent;
+    transition: all .2s;
+  }
+  .class-badge:hover { border-color: #c4b5fd; }
+  .edit-hint { font-size: 10px; color: #ccc; }
+  .title-row { display: flex; align-items: center; gap: 10px; }
+  .title-display {
+    font-size: 22px;
+    font-weight: 800;
+    color: #6d4fc2;
+    cursor: pointer;
+    border-bottom: 2px dashed transparent;
+    transition: border-color .2s;
+    flex: 1;
+  }
+  .title-display:hover { border-color: #c4b5fd; }
+  .edit-btn {
+    background: #f3e8ff;
+    border: none;
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-size: 11px;
+    color: #8b5cf6;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .edit-btn:hover { background: #e9d5ff; }
+  .title-input {
+    font-size: 20px;
+    font-weight: 800;
+    color: #6d4fc2;
+    border: 2px solid #c4b5fd;
+    border-radius: 10px;
+    padding: 3px 10px;
+    flex: 1;
+    outline: none;
+    background: #faf5ff;
+  }
+
+  /* ── DASHBOARD ── */
+  .dashboard {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .dash-card {
+    flex: 1;
+    background: white;
+    border-radius: 14px;
+    padding: 8px;
+    text-align: center;
+    box-shadow: 0 3px 12px rgba(180,160,220,0.12);
+  }
+  .dash-card .num { font-size: 28px; font-weight: 900; line-height: 1; }
+  .dash-card .label { font-size: 11px; color: #aaa; margin-top: 2px; }
+  .dash-total .num { color: #8b5cf6; }
+  .dash-done .num { color: #34d399; }
+  .dash-left .num { color: #f87171; }
+
+  /* ── SETTINGS ── */
+  .settings-row {
+    background: white;
+    border-radius: 14px;
+    padding: 8px 16px;
+    box-shadow: 0 3px 12px rgba(180,160,220,0.1);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .settings-row label { font-size: 12px; font-weight: 600; color: #888; }
+  .count-ctrl { display: flex; align-items: center; gap: 6px; }
+  .count-ctrl button {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 2px solid #e0d5f5;
+    background: white;
+    font-size: 16px;
+    color: #8b5cf6;
+    cursor: pointer;
+    font-weight: 700;
+    line-height: 1;
+    transition: background .2s;
+  }
+  .count-ctrl button:hover { background: #f3e8ff; }
+  .count-display {
+    font-size: 18px;
+    font-weight: 800;
+    color: #6d4fc2;
+    min-width: 32px;
+    text-align: center;
+  }
+  .mode-btns { display: flex; gap: 6px; margin-left: auto; }
+  .mode-btn {
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 2px solid #e0d5f5;
+    background: white;
+    font-size: 11px;
+    font-weight: 600;
+    color: #999;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .mode-btn.active { background: #8b5cf6; border-color: #8b5cf6; color: white; }
+
+  /* ── GRID (fills remaining space) ── */
+  .grid-wrap {
+    flex: 1;
+    min-height: 0;
+  }
+  .grid {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    gap: 6px;
+  }
+  .student-btn {
+    background: #f8f8fc;
+    border: 2px solid #e8e0f5;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all .22s cubic-bezier(.34,1.56,.64,1);
+    user-select: none;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .student-btn:hover { transform: scale(1.04); box-shadow: 0 4px 14px rgba(180,160,220,0.25); }
+  .student-btn.done {
+    background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+    border-color: #6ee7b7;
+  }
+  .student-btn.edit-mode {
+    border-style: dashed;
+    border-color: #c4b5fd;
+    background: #faf5ff;
+    cursor: default;
+  }
+  .student-btn.edit-mode:hover { transform: none; box-shadow: none; }
+  .num-badge {
+    font-weight: 600;
+    color: #ccc;
+    line-height: 1;
+  }
+  .student-btn.done .num-badge { color: #6ee7b7; }
+  .student-name {
+    font-weight: 700;
+    color: #777;
+    word-break: break-all;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .student-btn.done .student-name { color: #059669; }
+  .check-icon { display: none; }
+  .student-btn.done .check-icon { display: block; }
+  .name-edit-input {
+    width: 90%;
+    border: none;
+    background: transparent;
+    text-align: center;
+    font-weight: 700;
+    color: #6d4fc2;
+    outline: none;
+  }
+
+  /* ── BOTTOM ── */
+  .bottom-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .reset-btn {
+    background: white;
+    border: 2px solid #fca5a5;
+    color: #ef4444;
+    border-radius: 50px;
+    padding: 8px 24px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .reset-btn:hover { background: #fef2f2; }
+  .all-done-btn {
+    background: white;
+    border: 2px solid #6ee7b7;
+    color: #059669;
+    border-radius: 50px;
+    padding: 8px 24px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .all-done-btn:hover { background: #f0fdf4; }
+  .menu-btn {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: 2px solid #e0d5f5;
+    background: white;
+    font-size: 18px;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .menu-btn:hover { background: #f3e8ff; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.3);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 20px;
+    padding: 24px;
+    width: min(90vw, 320px);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.15);
+  }
+  .modal h3 { font-size: 16px; color: #6d4fc2; margin-bottom: 16px; }
+  .modal .field { margin-bottom: 12px; }
+  .modal .field label { font-size: 11px; color: #999; display: block; margin-bottom: 3px; }
+  .modal .field input {
+    width: 100%;
+    border: 2px solid #e0d5f5;
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: 14px;
+    outline: none;
+    color: #555;
+  }
+  .modal .field input:focus { border-color: #a78bfa; }
+  .modal-btns { display: flex; gap: 8px; margin-top: 16px; }
+  .modal-btns button {
+    flex: 1; padding: 9px;
+    border-radius: 10px; border: none;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .btn-cancel { background: #f3f4f6; color: #888; }
+  .btn-ok { background: #8b5cf6; color: white; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="class-row">
+      <span class="class-badge" id="classBadge" onclick="openClassModal()">🏫 클릭해서 반 수정</span>
+      <span class="edit-hint">← 클릭하여 수정</span>
+    </div>
+    <div class="title-row">
+      <span class="title-display" id="titleDisplay" onclick="startTitleEdit()">다 했어요! ✅</span>
+      <button class="edit-btn" onclick="startTitleEdit()">✏️ 제목 수정</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="dashboard">
+    <div class="dash-card dash-total">
+      <div class="num" id="totalNum">30</div>
+      <div class="label">전체 인원</div>
+    </div>
+    <div class="dash-card dash-done">
+      <div class="num" id="doneNum">0</div>
+      <div class="label">완료 ✅</div>
+    </div>
+    <div class="dash-card dash-left">
+      <div class="num" id="leftNum">30</div>
+      <div class="label">미완료 ⏳</div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="settings-row">
+    <label>👥 학생 수</label>
+    <div class="count-ctrl">
+      <button onclick="changeCount(-1)">−</button>
+      <span class="count-display" id="countDisplay">30</span>
+      <button onclick="changeCount(1)">+</button>
+    </div>
+    <div class="mode-btns">
+      <button class="mode-btn active" id="modeCheck" onclick="setMode('check')">✅ 체크 모드</button>
+      <button class="mode-btn" id="modeEdit" onclick="setMode('edit')">✏️ 이름 편집</button>
+    </div>
+  </div>
+
+  <!-- GRID -->
+  <div class="grid-wrap" id="gridWrap">
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <!-- BOTTOM -->
+  <div class="bottom-row">
+    <button class="all-done-btn" onclick="allDone()">🎉 전체 완료</button>
+    <button class="reset-btn" onclick="resetAll()">🔄 전체 초기화</button>
+    <button class="menu-btn" onclick="openClassModal()" title="반 정보 수정">⚙️</button>
+  </div>
+
+</div>
+
+<!-- CLASS MODAL -->
+<div class="modal-overlay" id="classModal">
+  <div class="modal">
+    <h3>🏫 반 정보 수정</h3>
+    <div class="field"><label>학년</label><input id="inp_grade" type="text" placeholder="예: 5"></div>
+    <div class="field"><label>반</label><input id="inp_class" type="text" placeholder="예: 2"></div>
+    <div class="field"><label>담임 선생님</label><input id="inp_teacher" type="text" placeholder="예: 김민준"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeClassModal()">취소</button>
+      <button class="btn-ok" onclick="saveClassInfo()">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let total = 30;
+let names = Array.from({length: 60}, (_, i) => `${i+1}번`);
+let done = new Array(60).fill(false);
+let mode = 'check';
+let classInfo = { grade: '', classNum: '', teacher: '' };
+
+// 최적 열 수 계산: 그리드 크기에 맞춰 가장 정사각형에 가깝게
+function calcCols(n, gW, gH) {
+  if (n === 0) return 1;
+  let bestCols = 1, bestScore = Infinity;
+  for (let c = 1; c <= n; c++) {
+    const r = Math.ceil(n / c);
+    const btnW = gW / c;
+    const btnH = gH / r;
+    // 버튼 비율 1:1.15 (약간 세로로 긴 것) 목표
+    const score = Math.abs((btnW / btnH) - 0.95);
+    if (score < bestScore) { bestScore = score; bestCols = c; }
+  }
+  return bestCols;
+}
+
+function renderGrid() {
+  const wrap = document.getElementById('gridWrap');
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+
+  const gW = wrap.clientWidth;
+  const gH = wrap.clientHeight;
+  const cols = calcCols(total, gW, gH);
+  const rows = Math.ceil(total / cols);
+
+  grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+
+  // 폰트 크기: 버튼 크기에 비례
+  const btnW = (gW - (cols - 1) * 6) / cols;
+  const btnH = (gH - (rows - 1) * 6) / rows;
+  const minDim = Math.min(btnW, btnH);
+  const numSize = Math.max(8, Math.min(13, minDim * 0.18));
+  const nameSize = Math.max(10, Math.min(22, minDim * 0.28));
+  const checkSize = Math.max(12, Math.min(28, minDim * 0.36));
+
+  for (let i = 0; i < total; i++) {
+    const btn = document.createElement('div');
+    btn.className = 'student-btn'
+      + (done[i] ? ' done' : '')
+      + (mode === 'edit' ? ' edit-mode' : '');
+
+    const numBadge = document.createElement('div');
+    numBadge.className = 'num-badge';
+    numBadge.style.fontSize = numSize + 'px';
+    numBadge.textContent = `${i+1}번`;
+
+    const nameEl = mode === 'edit' ? createNameInput(i, nameSize) : createNameSpan(i, nameSize);
+
+    const check = document.createElement('div');
+    check.className = 'check-icon';
+    check.style.fontSize = checkSize + 'px';
+    check.textContent = '✅';
+
+    btn.appendChild(numBadge);
+    btn.appendChild(nameEl);
+    btn.appendChild(check);
+
+    if (mode === 'check') btn.onclick = () => toggle(i);
+    grid.appendChild(btn);
+  }
+  updateDash();
+}
+
+function createNameSpan(i, sz) {
+  const el = document.createElement('div');
+  el.className = 'student-name';
+  el.style.fontSize = sz + 'px';
+  el.textContent = names[i] || `${i+1}번`;
+  return el;
+}
+
+function createNameInput(i, sz) {
+  const el = document.createElement('input');
+  el.className = 'name-edit-input';
+  el.style.fontSize = sz + 'px';
+  el.value = names[i] || `${i+1}번`;
+  el.placeholder = `${i+1}번`;
+  el.oninput = () => { names[i] = el.value; };
+  el.onclick = e => e.stopPropagation();
+  return el;
+}
+
+function toggle(i) {
+  done[i] = !done[i];
+  renderGrid();
+}
+
+function updateDash() {
+  const d = done.slice(0, total).filter(Boolean).length;
+  document.getElementById('totalNum').textContent = total;
+  document.getElementById('doneNum').textContent = d;
+  document.getElementById('leftNum').textContent = total - d;
+  document.getElementById('countDisplay').textContent = total;
+}
+
+function changeCount(delta) {
+  const n = Math.max(1, Math.min(60, total + delta));
+  if (n > total) {
+    for (let i = total; i < n; i++) {
+      if (!names[i] || names[i] === `${i+1}번`) names[i] = `${i+1}번`;
+    }
+  }
+  total = n;
+  renderGrid();
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('modeCheck').className = 'mode-btn' + (m === 'check' ? ' active' : '');
+  document.getElementById('modeEdit').className = 'mode-btn' + (m === 'edit' ? ' active' : '');
+  renderGrid();
+}
+
+function resetAll() {
+  if (confirm('모든 체크를 초기화할까요?')) {
+    done = new Array(60).fill(false);
+    renderGrid();
+  }
+}
+
+function allDone() {
+  done = new Array(60).fill(false);
+  for (let i = 0; i < total; i++) done[i] = true;
+  renderGrid();
+}
+
+// TITLE EDIT
+function startTitleEdit() {
+  const display = document.getElementById('titleDisplay');
+  const input = document.createElement('input');
+  input.className = 'title-input';
+  input.value = display.textContent;
+  display.replaceWith(input);
+  input.focus(); input.select();
+  const finish = () => {
+    const span = document.createElement('span');
+    span.className = 'title-display';
+    span.id = 'titleDisplay';
+    span.textContent = input.value.trim() || '다 했어요! ✅';
+    span.onclick = startTitleEdit;
+    input.replaceWith(span);
+  };
+  input.onblur = finish;
+  input.onkeydown = e => { if (e.key === 'Enter') input.blur(); };
+}
+
+// CLASS MODAL
+function openClassModal() {
+  document.getElementById('inp_grade').value = classInfo.grade;
+  document.getElementById('inp_class').value = classInfo.classNum;
+  document.getElementById('inp_teacher').value = classInfo.teacher;
+  document.getElementById('classModal').classList.add('open');
+}
+function closeClassModal() { document.getElementById('classModal').classList.remove('open'); }
+function saveClassInfo() {
+  classInfo.grade = document.getElementById('inp_grade').value.trim();
+  classInfo.classNum = document.getElementById('inp_class').value.trim();
+  classInfo.teacher = document.getElementById('inp_teacher').value.trim();
+  const badge = document.getElementById('classBadge');
+  if (classInfo.grade || classInfo.classNum) {
+    let t = `🏫 ${classInfo.grade}학년 ${classInfo.classNum}반`;
+    if (classInfo.teacher) t += ` · ${classInfo.teacher} 선생님`;
+    badge.textContent = t;
+  } else {
+    badge.textContent = '🏫 클릭해서 반 수정';
+  }
+  closeClassModal();
+}
+document.getElementById('classModal').onclick = function(e) { if (e.target === this) closeClassModal(); };
+
+// 창 크기 바뀔 때 그리드 재계산
+window.addEventListener('resize', renderGrid);
+
+// 초기 렌더 (레이아웃 완료 후)
+requestAnimationFrame(() => { requestAnimationFrame(renderGrid); });
+</script>
+</body>
+</html>
